@@ -41,7 +41,7 @@ private nonisolated final class XMLFeedReader: NSObject, XMLParserDelegate {
     ]
 
     private enum ElementKind {
-        case rss, channel, item, atom, feedAuthor, entry, entryAuthor, other
+        case rss, channel, item, atom, feedAuthor, entry, entryAuthor, entrySource, sourceAuthor, other
     }
 
     private struct Element {
@@ -51,7 +51,7 @@ private nonisolated final class XMLFeedReader: NSObject, XMLParserDelegate {
 
     private enum TextField {
         case feedTitle, feedDescription, feedSummary, feedAuthor, feedHost
-        case title, identifier, summary, iTunesSummary, content, published, updated, author, host, otherPerson
+        case title, identifier, summary, iTunesSummary, content, published, updated, author, sourceAuthor, host, otherPerson
     }
 
     private struct TextCapture {
@@ -65,11 +65,18 @@ private nonisolated final class XMLFeedReader: NSObject, XMLParserDelegate {
         var audioURL: URL?
         var transcriptURLs: [URL] = []
         var hosts: [String]?
+        var authors: [String] = []
+        var sourceAuthors: [String] = []
+
+        var author: String? {
+            let credits = authors.isEmpty ? sourceAuthors : authors
+            return credits.isEmpty ? nil : credits.joined(separator: ", ")
+        }
     }
 
     private(set) var title: String?
     var feedDescription: String? { feedText[.feedDescription] ?? feedText[.feedSummary] }
-    var feedAuthor: String? { feedText[.feedAuthor] }
+    var feedAuthor: String? { feedAuthors.isEmpty ? nil : feedAuthors.joined(separator: ", ") }
     private(set) var feedHosts: [String] = []
     private(set) var episodes: [Episode] = []
     private(set) var isFeedDocument = false
@@ -77,6 +84,7 @@ private nonisolated final class XMLFeedReader: NSObject, XMLParserDelegate {
     private var elements: [Element] = []
     private var capture: TextCapture?
     private var feedText: [TextField: String] = [:]
+    private var feedAuthors: [String] = []
     private var episode = EpisodeDraft()
     private var episodeIDs: Set<String> = []
     private lazy var rssDateFormatter: DateFormatter = {
@@ -133,6 +141,12 @@ private nonisolated final class XMLFeedReader: NSObject, XMLParserDelegate {
             element.kind = .entryAuthor
         case (.entryAuthor, Self.atomNamespace, "name"):
             captureText(.author)
+        case (.entry, Self.atomNamespace, "source"):
+            element.kind = .entrySource
+        case (.entrySource, Self.atomNamespace, "author"):
+            element.kind = .sourceAuthor
+        case (.sourceAuthor, Self.atomNamespace, "name"):
+            captureText(.sourceAuthor)
         case (.channel, Self.podcastNamespace, "person"), (.atom, Self.podcastNamespace, "person"):
             if Self.isHost(attributes) { captureText(.feedHost) }
         case (.item, _, _):
@@ -160,7 +174,13 @@ private nonisolated final class XMLFeedReader: NSObject, XMLParserDelegate {
             if !text.isEmpty {
                 switch capture.field {
                 case .feedTitle: title = text
-                case .feedDescription, .feedSummary, .feedAuthor: feedText[capture.field] = text
+                case .feedDescription, .feedSummary: feedText[capture.field] = text
+                case .feedAuthor:
+                    if !feedAuthors.contains(text) { feedAuthors.append(text) }
+                case .author:
+                    if !episode.authors.contains(text) { episode.authors.append(text) }
+                case .sourceAuthor:
+                    if !episode.sourceAuthors.contains(text) { episode.sourceAuthors.append(text) }
                 case .feedHost:
                     if !feedHosts.contains(text) { feedHosts.append(text) }
                 case .host:
@@ -265,7 +285,7 @@ private nonisolated final class XMLFeedReader: NSObject, XMLParserDelegate {
             audioURL: url,
             transcriptURLs: episode.transcriptURLs,
             hosts: episode.hosts,
-            author: episode.text[.author]
+            author: episode.author
         ))
     }
 

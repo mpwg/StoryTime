@@ -77,9 +77,12 @@ struct FeedParserTests {
               <a:title>Chronik</a:title>
               <a:subtitle>Avery Park presents stories from the coast.</a:subtitle>
               <a:author><a:name>The Archive Studio</a:name><a:email>studio@example.test</a:email></a:author>
+              <a:author><a:name>Avery Park</a:name></a:author>
               <a:entry xml:base="voyages/">
                 <a:title>Überfahrt</a:title>
                 <a:id>urn:episode:voyage</a:id>
+                <a:author><a:name>Avery Park</a:name></a:author>
+                <a:author><a:name>Morgan Lee</a:name></a:author>
                 <a:updated>2024-01-02T00:00:00Z</a:updated>
                 <a:published>2024-01-01T01:00:00.500+01:00</a:published>
                 <a:summary type="xhtml"><div xmlns="http://www.w3.org/1999/xhtml">Vom <em>Hafen</em> zur Küste</div></a:summary>
@@ -90,6 +93,7 @@ struct FeedParserTests {
               <a:entry>
                 <a:title>Rückfahrt</a:title>
                 <a:id>urn:episode:return</a:id>
+                <a:source><a:author><a:name>Robin Ellis</a:name></a:author></a:source>
                 <a:updated>2024-01-01T00:00:00Z</a:updated>
                 <a:content>Die Rückfahrt beginnt</a:content>
                 <a:link rel="enclosure" href="return.mp3" />
@@ -99,13 +103,15 @@ struct FeedParserTests {
 
         #expect(feed.title == "Chronik")
         #expect(feed.description == "Avery Park presents stories from the coast.")
-        #expect(feed.author == "The Archive Studio")
+        #expect(feed.author == "The Archive Studio, Avery Park")
         #expect(feed.episodes.map(\.id) == ["urn:episode:voyage", "urn:episode:return"])
         let voyage = try #require(feed.episodes.first)
+        #expect(voyage.author == "Avery Park, Morgan Lee")
         #expect(voyage.summary == "Vom Hafen zur Küste")
         #expect(voyage.published == Date(timeIntervalSince1970: 1_704_067_200.5))
         #expect(voyage.audioURL.absoluteString == "https://media.example.test/archive/voyages/parts/voyage.m4a")
         let returnTrip = try #require(feed.episodes.last)
+        #expect(returnTrip.author == "Robin Ellis")
         #expect(returnTrip.summary == "Die Rückfahrt beginnt")
         #expect(returnTrip.published == Date(timeIntervalSince1970: 1_704_067_200))
         #expect(returnTrip.audioURL.absoluteString == "https://media.example.test/archive/return.mp3")
