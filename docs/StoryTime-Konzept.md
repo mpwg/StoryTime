@@ -1,59 +1,61 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+
 # StoryTime
 
-## Produktidee
+## Product concept
 
-StoryTime ist ein Podcastplayer für Wissens- und Geschichtspodcasts. Wer eine mehrteilige Geschichte hört, findet ihre Folgen als Reihe in der vorgesehenen Hörreihenfolge. Wer sich für ein historisches Thema interessiert, findet dieselben Folgen über die Zeit, in der die Geschichte spielt. Beide Wege führen direkt zur Wiedergabe.
+StoryTime is a player for educational and history podcasts. Listeners following a multipart story can find its episodes together in the intended listening order. Listeners exploring a historical topic can find those same episodes by the period the story covers. Both routes lead directly to playback.
 
-Die erste Version entsteht für **Mac Catalyst** und wird auf dem Mac getestet. Ein gemeinsames SwiftUI-Projekt bereitet den späteren iPhone-Ausbau vor. Der erste Stand braucht weder einen eigenen Server noch ein Konto.
+The first version targets **Mac Catalyst** and is tested on the Mac. A shared SwiftUI project lays the groundwork for a future iPhone interface. The first version works without a dedicated server or an account.
 
-## Vom Feed zur hörbaren Reihe
+## From feed to playable series
 
-1. Die Nutzerin oder der Nutzer fügt eine RSS- oder Atom-Adresse ein. Die Bibliothek zeigt den Podcast und seine Folgen. Der Import übernimmt Titel, Beschreibung, Veröffentlichungsdatum, Medienadresse sowie vorhandene Transkriptverweise.
-2. StoryTime erkennt mehrere Teile am gemeinsamen Titelstamm und an ausdrücklichen Teilnummern wie „Part 1“ oder „Teil 1“. Eine Reihe wird ab zwei passenden Teilen angezeigt. Die Wiedergabe folgt den Teilnummern. Dazwischen veröffentlichte Bonusfolgen und identische Veröffentlichungstage ändern daran nichts. Bei einer Lücke bleibt die vorhandene Reihenfolge sichtbar. Ein erneuter Beginn bei Teil 1 kann eine weitere Reihe mit demselben Titelstamm sein.
-3. Die Reihenansicht enthält **Reihe abspielen**, **Weiterhören** und die einzelnen Teile. Beim Ende eines Teils startet der nächste verfügbare Teil. Die Position bleibt beim Wechsel auf die Zeitleiste und beim erneuten Öffnen der App erhalten.
-4. Beim Aktualisieren des Feeds führt StoryTime Episoden anhand ihrer Identität zusammen. Nutzereingriffe und Hörpositionen bleiben erhalten. Ein Fehler beim Aktualisieren lässt die vorhandene Bibliothek weiter nutzbar.
+1. The listener enters an RSS or Atom URL. The library shows the podcast and its episodes. The import captures titles, descriptions, publication dates, media URLs, and any transcript links.
+2. StoryTime recognizes multipart series through shared base titles and explicit part numbers such as “Part 1” or “Teil 1”. A series appears when at least two parts match. Playback follows the part numbers, including when bonus episodes appear between parts or several parts share a publication date. If a part is missing, the available parts stay in order. Numbering that restarts at part 1 can indicate a separate series with the same base title.
+3. The series view contains **Play Series**, **Continue Listening**, and the individual parts. When one part ends, the next available part starts. The playback position survives switching to the timeline and reopening the app.
+4. When a feed refreshes, StoryTime merges episodes by identity. User changes and playback positions persist. The existing library remains usable if refreshing fails.
 
-## Vom Reihentitel zum historischen Thema
+## From series title to historical topic
 
-Eine **Reihe** beantwortet die Frage „In welcher Reihenfolge höre ich das?“. Ein **historisches Thema** beantwortet „Wovon handelt es und wann ist es passiert?“. Eine Reihe kann mehrere Themen berühren. Ein Thema kann Beiträge aus mehreren Reihen und Podcasts enthalten.
+A **series** answers “What order should I listen in?” A **historical topic** answers “What is it about, and when did it happen?” A series can cover several topics. A topic can bring together material from several series and podcasts.
 
-- **Reihe** enthält Podcast, Originaltitel und die Episoden mit ihren Teilnummern.
-- **Thema** enthält einen verständlichen Namen, Suchaliasnamen, Tags und gegebenenfalls ein übergeordnetes Thema. Die Datierung enthält ein Jahr oder einen Zeitraum, die belegte Genauigkeit und die Quelle. Die Bibliothek kann dadurch etwa zwischen einem einzelnen Ereignis, einem Krieg und seiner späteren Rezeption unterscheiden.
-- **Verknüpfung** verbindet ein Thema mit einer Reihe oder Episode. Sie hält fest, ob die Zuordnung aus Titeln und Beschreibungen, einem Transkript oder einer manuellen Korrektur stammt. Eine Vertiefung erscheint beim Thema und lässt sich einzeln abspielen.
-- **Fundstelle** verbindet eine Person oder Suchphrase mit Episode, Textausschnitt und vorhandener Audiozeit. Eine historische Hauptperson, eine beiläufig erwähnte Person und ein identifizierter Gast oder Sprecher können so unterschiedlich angezeigt werden.
+- A **series** contains the podcast, original title, and episodes with their part numbers.
+- A **topic** contains a clear name, search aliases, tags, and a parent topic where applicable. Its dating includes a year or range, the precision the evidence supports, and the source. This lets the library distinguish an individual event, a war, and its later reception.
+- A **link** connects a topic to a series or episode. It records whether the association comes from titles and descriptions, a transcript, or a manual correction. A related episode appears with the topic and can be played on its own.
+- A **reference** connects a person or search phrase to an episode, a text excerpt, and a playback timestamp when available. The app can distinguish central historical figures, people mentioned in passing, and identified guests or speakers.
 
-Automatische historische Zuordnungen beginnen mit Titeln und Beschreibungen. Für die ersten Beispielfälle eignet sich ein kleiner, aus überprüfbaren historischen Quellen gepflegter Themenbestand. Bei weiteren Folgen darf StoryTime klare Jahresangaben als Vorschlag zeigen. Artikel, Episodenbeschreibungen und Transkripte können unterschiedliche Zeiträume beschreiben. Die Oberfläche macht sichtbar, ob sich eine Angabe auf das Thema insgesamt oder den Ausschnitt in einer Episode bezieht. Ein unsicher datiertes Thema bleibt unter **Ohne Datierung** auffindbar.
+Automatic historical associations start with titles and descriptions. For the first examples, use a small set of topics maintained from verifiable historical sources. StoryTime may suggest explicitly stated years for other episodes. Articles, episode descriptions, and transcripts can cover different periods. The interface shows whether a date applies to the topic as a whole or to the part covered in an episode. Topics with uncertain dates remain discoverable under **Undated**.
 
-Apple Intelligence ist ein späterer, optionaler Weg zu Themen-, Alias- und Tagvorschlägen. Die App kann Vorschläge mit passenden Textbelegen anzeigen und einen historischen Zeitraum erst mit nachvollziehbarer Quelle übernehmen. Fehlt eine Quelle, bleibt die Datierung offen. Reihenbildung, Wiedergabe und manuelle Korrekturen funktionieren unabhängig von der Modellverfügbarkeit.
+Apple Intelligence is a later, optional way to suggest topics, aliases, and tags. The app can show suggestions alongside supporting excerpts and requires a traceable source before assigning a historical period. Topics without a source stay undated. Series grouping, playback, and manual corrections work independently of model availability.
 
-## So sieht es auf dem Mac aus
+## Mac interface
 
-Die Seitenleiste zeigt **Podcasts** und **Historische Zeitleiste**. Der mittlere Bereich zeigt die Reihen und Einzelfolgen des gewählten Podcasts oder die chronologische Themenliste. Rechts stehen die Details zur Auswahl. Unten bleibt der Player sichtbar und erlaubt Wiedergabe, Pause und Springen.
+The sidebar shows **Podcasts** and **Historical Timeline**. The center pane shows the selected podcast's series and standalone episodes or the chronological topic list. The right pane shows the selected item's details. The player stays visible at the bottom and supports playback, pausing, and seeking.
 
-In der **Podcastansicht** lassen sich Reihen aufklappen. Ein Klick auf das zugeordnete Thema wechselt zu dessen Detail in der historischen Ansicht. Die **Zeitleiste** zeigt Jahre und Zeiträume in chronologischer Reihenfolge. Zwei Ereignisse desselben Jahres erscheinen als eigene Einträge. Die Suche findet Titel, Aliasnamen und Tags. Veröffentlichungsdaten bleiben in der Episodenliste verfügbar.
+In the **podcast view**, listeners can expand series. Clicking a linked topic opens its details in the historical view. The **timeline** shows years and date ranges in chronological order. Two events in the same year appear as separate entries. Search matches titles, aliases, and tags. Publication dates remain visible in the episode list.
 
-Im **Themendetail** stehen der Zeitraum mit Quellen, die Beiträge, die zur Auswahl passenden Tags und **Zum Weiterhören**. Nutzer können eine Folge aus einer Reihe lösen, als Vertiefung zu einem Thema hinzufügen, eine Zuordnung zurücksetzen und eine Datierung korrigieren. Die App merkt sich diese Entscheidungen bei späteren Feedabrufen.
+The **topic details** show the date range with sources, the relevant entries and tags, and **Further Listening**. Listeners can detach an episode from a series, add an episode to a topic as related listening, reset an association, and correct a historical date. The app preserves these choices when feeds refresh.
 
-## Referenzfälle
+## Reference cases
 
-| Stoff | Erwartetes Ergebnis |
+| Subject | Expected result |
 |---|---|
-| Krimkrieg | Die vier Teile von *The Charge of the Light Brigade* sind eine Hörreihe. Ihr Thema **Krimkrieg · 1853–1856** ist auch unter *Crimean War* oder *Crimea* auffindbar. Tennyson, *The Squire* und die Modefolge erscheinen, soweit im abonnierten Feed vorhanden, als Vertiefungen. |
-| Französische Revolution | Die sechs Teile von *The Terror* gehören zur **Terrorherrschaft · 1793–1794** unter der Französischen Revolution. Eine Suche nach der Revolution findet die Reihe. |
-| Sueskrise und Ungarnaufstand | Beide Themen stehen eigenständig bei **1956**. Teil 2 von *The Rise and Fall of Hungarian Football* kann zusätzlich zum Ungarnaufstand führen. |
-| König Artus | Die vierteilige Reihe behandelt die Artussage. Das Thema bleibt über die Suche und **Ohne Datierung** erreichbar. Eine belegte Datierung kann sich auf eine konkrete Quelle oder Bearbeitung beziehen. |
-| Tod von Captain Cook | Die beiden Teile führen zum Ereignis **1779**. Eine allgemeine Cook-Folge kann als Vertiefung zum Thema erscheinen. |
+| Crimean War | The four parts of *The Charge of the Light Brigade* form one series. Searches for **Krimkrieg**, **Crimean War**, and **Crimea** find the topic **Crimean War · 1853–1856**. The episodes on Tennyson, *The Squire*, and fashion appear under Further Listening when available in the subscribed feed. |
+| French Revolution | The six parts of *The Terror* belong to **Reign of Terror · 1793–1794**, under the French Revolution. Searching for the Revolution finds the series. |
+| Suez Crisis and Hungarian Revolution | Both topics appear as separate entries in **1956**. Part 2 of *The Rise and Fall of Hungarian Football* can also link to the Hungarian Revolution. |
+| King Arthur | The four-part series covers Arthurian legend. The topic remains accessible through search and **Undated**. A sourced date may apply to a specific source or adaptation. |
+| Death of Captain Cook | Both parts link to the **1779** event. A general episode on Cook can appear under Further Listening for the topic. |
 
-## Transkripte und Personen
+## Transcripts and people
 
-StoryTime verwendet vorhandene Transkripte des Herausgebers und bietet anschließend lokale Transkription auf Abruf an. Sie darf auch bei langen Folgen im Hintergrund arbeiten, abbrechbar sein und die Wiedergabe freilassen. Eine Person erscheint im Themendetail mit der Episode und einem Textbeleg. Für den Krimkrieg sind Raglan, Lucan und Cardigan Beispiele für Namen, deren tatsächliche Rolle anhand von Fundstellen geprüft werden kann. Ein Treffer mit Zeitmarke startet die Episode an der Fundstelle. Ein Treffer aus Klartext zeigt seinen Ausschnitt.
+StoryTime uses publisher-provided transcripts where available and offers on-demand local transcription as a later addition. Local transcription can run in the background, can be cancelled even for long episodes, and lets playback continue. People appear in the topic details with the relevant episode and a supporting text excerpt. For the Crimean War, Raglan, Lucan, and Cardigan are examples of people whose roles can be checked against their references. A result with a timestamp starts the episode at that point. A result from plain text shows the excerpt.
 
-## Reihenfolge für den Neustart
+## Implementation milestones
 
-| Etappe | Abnahme auf dem Mac |
+| Milestone | Acceptance criteria on the Mac |
 |---|---|
-| **1. Import und Wiedergabe** | Ein öffentlicher Feed lässt sich importieren. Der Player spielt eine Episode, speichert ihre Position und setzt die Wiedergabe nach erneutem Öffnen fort. Ein erneuter Abruf erzeugt keine Dubletten. |
-| **2. Reihen und Geschichte** | StoryTime erkennt die vier Teile der öffentlichen Krimkrieg-Reihe. Sie sind in Nummernfolge abspielbar und über **Krimkrieg**, **Crimean War** und **Crimea** erreichbar. Das Datum ist belegt. Zwei Themen von 1956 bleiben getrennt und Artus bleibt undatiert. |
-| **3. Korrekturen und Fundstellen** | Eine Korrektur übersteht App-Neustart und Feedaktualisierung. Das Öffnen einer Transkriptfundstelle startet die Episode an der entsprechenden Zeit. Lokale Transkription und weitere Personen- oder Themenvorschläge werden ergänzt, sobald die Grundabläufe geprüft sind. |
+| **1. Import and playback** | A public feed imports successfully. The player plays an episode, saves its position, and resumes playback after the app reopens. Refreshing the feed creates no duplicates. |
+| **2. Series and history** | StoryTime recognizes the four parts of the public Crimean War series. They play in numerical order and are discoverable through **Krimkrieg**, **Crimean War**, and **Crimea**. The date has a source. Two topics from 1956 remain separate and King Arthur remains undated. |
+| **3. Corrections and references** | A correction survives an app restart and a feed refresh. Opening a timestamped transcript reference starts the episode at the corresponding time. Add local transcription and further suggestions for people and topics once the core workflows are verified. |
 
-Öffentliche Podcastfeeds werden für Live-Tests nur zur Laufzeit übergeben. Für reproduzierbare Randfälle eignen sich synthetische Feed- und Transkript-Fixtures. Abonnierte Adressen und Bibliotheksdaten bleiben im lokalen App-Speicher und tauchen weder im Repository noch in Testartefakten oder Logs auf.
+Pass public podcast feeds to live tests at runtime. Use synthetic feed and transcript fixtures for reproducible edge cases. Keep subscribed URLs and library data in local app storage and out of the repository, test artifacts, and logs.

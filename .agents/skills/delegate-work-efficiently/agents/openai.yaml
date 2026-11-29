@@ -1,6 +1,8 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+
 interface:
-  display_name: "Arbeit effizient delegieren"
-  short_description: "Sparsame Delegation mit gezieltem Kontext"
-  default_prompt: "Nutze $delegate-work-efficiently, um diese Aufgabe in sinnvolle Pakete zu teilen und nur bei erkennbarem Nutzen zu delegieren."
+  display_name: "Delegate work efficiently"
+  short_description: "Delegate selectively with focused context"
+  default_prompt: "Use $delegate-work-efficiently to divide this task into well-scoped assignments and delegate where there is a clear benefit."
 policy:
   allow_implicit_invocation: true

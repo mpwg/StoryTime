@@ -1,34 +1,36 @@
-# Startprompt für Codex
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
 
-Kopiere den folgenden Prompt in einen neuen Chat mit dem bereinigten StoryTime-Repository als Arbeitsverzeichnis.
+# Starter prompt for Codex
+
+Copy the following prompt into a new chat with the cleaned-up StoryTime repository as the working directory.
 
 ---
 
-Setze **StoryTime** als neuen Podcastplayer mit historischer Zeitleiste um. Lies zuerst `docs/StoryTime-Konzept.md` und prüfe den aktuellen Zustand des Repositories. Arbeite vom bereinigten Stand aus. Die erste Lieferetappe ist eine auf diesem Mac getestete **Mac-Catalyst-App mit Feedimport und Wiedergabe**. Führe danach die nächste Etappe aus dem Konzept aus, solange du sie vollständig prüfen kannst. Die native iPhone-Oberfläche kommt später.
+Build **StoryTime**, a new podcast player with a historical timeline. First read `docs/StoryTime-Konzept.md` and check the current state of the repository. Use the cleaned-up repository as your starting point. The first milestone is a **Mac Catalyst app with feed import and playback**, tested on this Mac. Then implement the next milestone from the concept if you can verify it in full. The native iPhone interface comes later.
 
-## Arbeitsweise
+## Workflow
 
-- Nutze Apples bereitgestellte Swift- und SwiftUI-Skills. Nutze `test-driven-development`, `delegate-work-efficiently` und `delegate-coding-efficiently`. Delegiere klar abgegrenzte Pakete mit getrennten Schreibbereichen, wenn das die Umsetzung verbessert.
-- Verwende **Apples Xcode-MCP** für Projektanlage, Zielauswahl, Build, Start und Tests, soweit die jeweiligen Werkzeuge verfügbar sind. Prüfe zuerst die aktive Verbindung. Der Apple-Server lässt sich bei fehlender Registrierung mit `codex mcp add xcode -- xcrun mcpbridge` einrichten. Falls Xcode die Freigabe verlangt, benenne den konkreten Dialog. Nutze für einen technisch blockierten Einzelschritt die passende lokale Xcode-CLI und dokumentiere den tatsächlich verwendeten Prüfweg.
-- Lege ein sauberes SwiftUI-Projekt an. Verwende Xcode 27.2 oder neuer und Apples JSON-Projektkonfiguration `project.xcproj` im `.xcodeproj`-Paket. Richte das iOS-App-Target für **Mac Catalyst** ein und prüfe das Ziel **My Mac (Mac Catalyst)**. Halte das Xcode-Projekt als einzige Projektkonfiguration im Repo. Verwende Apples Frameworks und setze die aktuelle Betriebssystemgeneration voraus.
-- Entwickle in kleinen, durchgängigen Schritten mit einem zunächst fehlschlagenden Verhaltenstest. Verifiziere anschließend die gesamte betroffene Testsuite. Arbeite auf `main`, committe geprüfte Schritte regelmäßig mit `Co-authored-by: Codex <codex@openai.com>` und pushe auf `origin/main`. Prüfe vor Abschluss Remote-Stand und Arbeitsbaum.
+- Use Apple's Swift and SwiftUI skills. Use `test-driven-development`, `delegate-work-efficiently`, and `delegate-coding-efficiently`. Delegate clearly scoped tasks with separate write scopes when doing so improves the implementation.
+- Use **Apple's Xcode MCP** for project creation, destination selection, builds, launches, and tests wherever the relevant tools are available. Check the active connection first. If the Apple server is missing, register it with `codex mcp add xcode -- xcrun mcpbridge`. If Xcode requests approval, identify the specific dialog. If an individual step is technically blocked, use the appropriate local Xcode command-line tool and record how you actually verified the result.
+- Create a clean SwiftUI project. Use Xcode 27.2 or later and Apple's JSON project configuration file `project.xcproj` inside the `.xcodeproj` bundle. Configure the iOS app target for **Mac Catalyst** and verify the **My Mac (Mac Catalyst)** destination. Use the Xcode project as the repository's sole project configuration. Use Apple frameworks and assume the current operating system generation.
+- Work in small end-to-end increments, starting with a failing test for the desired behavior. Then run the entire affected test suite. Work on `main`, commit verified increments regularly with `Co-authored-by: Codex <codex@openai.com>`, and push to `origin/main`. Check the remote state and working tree before wrapping up.
 
-## Erster durchgängiger Schritt
+## First end-to-end increment
 
-Erzeuge die App mit einer SwiftUI-Bibliothek, Eingabe für eine Feed-Adresse und einer Liste abspielbarer Folgen. Verwende eine native HTTP- und XML-Verarbeitung sowie AVFoundation für Wiedergabe, Pause, Springen und Wiedereinstieg. Speichere Bibliothek und Hörposition lokal. Trenne Feedparser und Hörzustand so von der Oberfläche, dass Swift-Tests sie ohne UI oder Netzwerk prüfen können. Halte den Player beim Wechsel zwischen Ansichten am Leben.
+Build the app with a SwiftUI library view, a feed URL field, and a list of playable episodes. Use native HTTP and XML handling and use AVFoundation for playback, pausing, seeking, and resuming. Store the library and playback position locally. Keep feed parsing and playback state independent of the interface so Swift tests can cover them without the UI or network. Keep the player alive when switching views.
 
-Prüfe mindestens diese Abläufe:
+Verify at least these workflows.
 
-1. Ein öffentlicher Podcastfeed lässt sich auf dem Mac importieren. Ein erneuter Import führt denselben Podcast und dieselben Episoden zusammen.
-2. Eine echte Episode spielt hörbar. Die Position bewegt sich und lässt sich ändern. Nach App-Neustart kann die Wiedergabe fortgesetzt werden.
-3. Ein ungültiger Feed und ein Netzwerkfehler liefern eine verständliche Meldung. Vorhandene Folgen und Hörpositionen bleiben erhalten.
+1. Import a public podcast feed on the Mac. Import it again and verify that the matching podcast and episodes merge.
+2. Play a real episode and confirm that audio is audible. Verify that the position advances and that seeking works. Restart the app and resume playback.
+3. Verify that an invalid feed and a network failure each produce a clear error message and preserve existing episodes and playback positions.
 
-## Nächster Schritt nach dem ersten Mac-Test
+## Next increment after the first Mac test
 
-Ergänze die vierteilige Reihe *The Charge of the Light Brigade* in der öffentlichen Ausgabe von *The Rest Is History*. Bilde Reihen anhand gemeinsamer Titelstämme und ausdrücklicher Teilnummern. Verknüpfe sie mit der historischen Zeitleiste und zeige den belegten Zeitraum **Krimkrieg · 1853–1856**. Prüfe die Suchbegriffe **Krimkrieg**, **Crimean War** und **Crimea**. Cover, Bonusfolgen und Transkriptverfügbarkeit können von der Club-Ausgabe abweichen. Prüfe fehlende Bonusfälle und Reihenrandfälle mit synthetischen Daten. Weitere Anforderungen an Zuordnung, Korrekturen und Fundstellen stehen im Konzept.
+Add the four-part series *The Charge of the Light Brigade* from the public edition of *The Rest Is History*. Group episodes into series using shared base titles and explicit part numbers. Link the series to the historical timeline and display the sourced date range **Crimean War · 1853–1856**. Test the search terms **Krimkrieg**, **Crimean War**, and **Crimea**. Cover art, bonus episodes, and transcript availability may differ from the club edition. Use synthetic data to test missing bonus episodes and series grouping edge cases. The concept describes the remaining requirements for topic assignment, corrections, and transcript references.
 
-## Feed-Adressen und Testnachweis
+## Feed URLs and test evidence
 
-Speichere **keine echten Feed-Adressen im Repository**. Das gilt besonders für private Supporting-Cast- und Memberful-Links sowie deren Parameter und Tokens. Greife für Live-Tests ausschließlich auf öffentliche Podcastfeeds zu. Übergib deren Adressen nur zur Laufzeit. Hänge keine Rohfeeds, privaten Medien- oder Transkript-URLs, Bibliotheksdateien oder sonstige zugangstragende Artefakte an das Repo, an Commits oder an Testberichte.
+Keep **real feed URLs out of the repository**, especially private Supporting Cast and Memberful links, including their parameters and tokens. Use public podcast feeds exclusively for live tests and pass their URLs at runtime. Keep raw feeds, private media or transcript URLs, library files, and any other artifacts that grant access out of the repository, commits, and test reports.
 
-Melde am Ende, welchen Catalyst-Build du auf welchem Ziel gestartet hast, welche Abläufe du tatsächlich geprüft hast, welche Tests bestanden haben und welche Punkte noch offen sind. Erläutere wesentliche Entscheidungen knapp und verlinke die relevanten Dateien und den gepushten Stand.
+In the final report, name the Catalyst build and destination you launched, the workflows you verified, the tests that passed, and any remaining work. Briefly explain significant decisions and link to the relevant files and the pushed revision.
