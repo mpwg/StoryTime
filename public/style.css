@@ -1,0 +1,62 @@
+:root {
+  color-scheme: light; --paper: #f6f1e8; --ink: #25211c; --accent: #8d3928;
+  --line: #d8cbbb; --muted: #64594e; --serif: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.5 "Trebuchet MS", sans-serif; }
+h1, h2, h3, p, ul, ol { margin: 0; }
+h1, h2, h3 { font-family: var(--serif); line-height: 1.05; }
+h1 { font-size: clamp(2.65rem, 6vw, 4.9rem); letter-spacing: -.045em; }
+h2 { font-size: clamp(1.8rem, 4vw, 2.6rem); letter-spacing: -.025em; }
+h3 { font-size: 1.3rem; }
+a { color: var(--accent); text-underline-offset: .2em; overflow-wrap: anywhere; }
+:focus-visible { outline: .15rem solid currentColor; outline-offset: .18rem; }
+.wrap { width: min(100% - 2.25rem, 66rem); margin-inline: auto; }
+.masthead { padding-block: .62rem; }
+.masthead strong { font: bold 1.65rem var(--serif); letter-spacing: -.04em; }
+.hero { background: #26251e; color: #fff0d7; border-bottom: .23rem solid #a6543e; }
+.hero-inner { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 1.5rem; align-items: center; padding-block: clamp(1.7rem, 5vw, 3.6rem); }
+.hero p { margin-top: .5rem; max-width: 38ch; }
+.hero .muted { color: #e9ccb1; }
+label { display: block; font-size: .83rem; font-weight: bold; margin-bottom: .25rem; }
+input, select, button { font: inherit; }
+input, select { width: 100%; min-width: 0; min-height: 2.65rem; padding: .42rem .55rem; border: 1px solid var(--line); border-radius: .18rem; color: var(--ink); background: #fffaf0; }
+input[aria-invalid="true"] { border-color: #ba5339; }
+button { border: 1px solid var(--line); background: transparent; color: inherit; border-radius: .18rem; cursor: pointer; padding: .32rem .55rem; }
+button:hover { text-decoration: underline; }
+button:disabled { opacity: .6; cursor: wait; }
+form button { background: var(--accent); color: #fff9ee; border-color: var(--accent); font-weight: bold; }
+.form-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .4rem; }
+main { padding-block: 1.6rem 3rem; }
+.muted { color: var(--muted); font-size: .9rem; }
+.error { font-weight: bold; }
+.library-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 1rem; margin-bottom: 1rem; }
+.podcast-select { width: min(100%, 17rem); }
+.filters { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: .7rem; }
+#relations, #facets, #progress, #library-error { margin-top: .65rem; }
+summary { color: var(--accent); width: fit-content; cursor: pointer; }
+#relation-form { max-width: 25rem; margin-block: .45rem; }
+#related-list { display: grid; gap: .35rem; padding: 0; list-style: none; }
+#related-list li, .facets { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
+.facets { margin-top: .4rem; font-size: .84rem; }
+.facets button { padding: .2rem .4rem; }
+.timeline { margin-top: .7rem; padding: 0 0 0 .35rem; list-style: none; }
+.episode { display: grid; grid-template-columns: minmax(5.5rem, .22fr) minmax(0, 1fr); gap: .35rem .75rem; padding: .72rem 0 .9rem .78rem; border-left: 1px solid var(--line); border-top: 1px solid var(--line); position: relative; }
+.episode::before { content: ""; position: absolute; left: -.28rem; top: 1.2rem; width: .5rem; height: .5rem; border-radius: 50%; background: var(--accent); }
+.episode-time { color: var(--accent); font-size: .85rem; font-weight: bold; }
+.episode h3 a { color: var(--ink); }
+.episode p, .episode button { margin-top: .28rem; }
+.hits { list-style: none; padding: 0; }
+.hits li { border-top: 1px solid var(--line); margin-top: .45rem; padding-top: .4rem; }
+#player { margin-top: 1rem; padding: .75rem; border: 1px solid var(--line); }
+audio { width: min(100%, 30rem); }
+@media (max-width: 42rem) {
+  .hero-inner { grid-template-columns: 1fr; }
+  .episode { grid-template-columns: 1fr; }
+}
+@media (max-width: 26rem) {
+  .filters { grid-template-columns: 1fr; }
+  .form-line { grid-template-columns: 1fr; }
+}
+@media (pointer: coarse) { button { min-height: 2.75rem; } }
