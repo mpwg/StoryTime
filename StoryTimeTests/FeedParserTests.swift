@@ -38,10 +38,45 @@ struct FeedParserTests {
         ])
     }
 
+    @Test func importsRSSShowContextAndEpisodeHostOverrides() throws {
+        let feed = try parse("""
+            <rss xmlns:people="https://podcastindex.org/namespace/1.0"
+                 xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
+              <channel>
+                <title>Field Notes</title>
+                <description>Voices from the archive with Avery Park and Morgan Lee.</description>
+                <itunes:author>The Archive Studio</itunes:author>
+                <people:person>Avery Park</people:person>
+                <people:person role="Co-Host">Morgan Lee</people:person>
+                <people:person role="guest">Drew Bell</people:person>
+                <item><guid>regular</guid><enclosure url="regular.mp3" /></item>
+                <item>
+                  <guid>guest-host</guid><enclosure url="guest.mp3" />
+                  <itunes:author>Robin Ellis and Taylor Jones</itunes:author>
+                  <people:person role="Host">Robin Ellis</people:person>
+                  <people:person role="guest">Taylor Jones</people:person>
+                </item>
+                <item>
+                  <guid>guest-only</guid><enclosure url="guest-only.mp3" />
+                  <people:person role="guest">Taylor Jones</people:person>
+                </item>
+              </channel>
+            </rss>
+            """)
+
+        #expect(feed.description == "Voices from the archive with Avery Park and Morgan Lee.")
+        #expect(feed.author == "The Archive Studio")
+        #expect(feed.hosts == ["Avery Park", "Morgan Lee"])
+        #expect(feed.episodes.map(\.hosts) == [nil, ["Robin Ellis"], []])
+        #expect(feed.episodes.map(\.author) == [nil, "Robin Ellis and Taylor Jones", nil])
+    }
+
     @Test func importsNamespacedAtomWithScopedBaseURL() throws {
         let feed = try parse("""
             <a:feed xmlns:a="http://www.w3.org/2005/Atom" xml:base="https://media.example.test/archive/">
               <a:title>Chronik</a:title>
+              <a:subtitle>Avery Park presents stories from the coast.</a:subtitle>
+              <a:author><a:name>The Archive Studio</a:name><a:email>studio@example.test</a:email></a:author>
               <a:entry xml:base="voyages/">
                 <a:title>Überfahrt</a:title>
                 <a:id>urn:episode:voyage</a:id>
@@ -63,6 +98,8 @@ struct FeedParserTests {
             """)
 
         #expect(feed.title == "Chronik")
+        #expect(feed.description == "Avery Park presents stories from the coast.")
+        #expect(feed.author == "The Archive Studio")
         #expect(feed.episodes.map(\.id) == ["urn:episode:voyage", "urn:episode:return"])
         let voyage = try #require(feed.episodes.first)
         #expect(voyage.summary == "Vom Hafen zur Küste")

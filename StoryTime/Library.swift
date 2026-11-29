@@ -10,6 +10,8 @@ nonisolated struct Episode: Codable, Equatable, Identifiable, Sendable {
     var published: Date?
     var audioURL: URL
     var transcriptURLs: [URL]
+    var hosts: [String]? = nil
+    var author: String? = nil
 }
 
 struct Podcast: Codable, Equatable, Identifiable {
@@ -20,6 +22,9 @@ struct Podcast: Codable, Equatable, Identifiable {
     var mergedPodcastIDs: Set<ID>?
     var title: String
     var episodes: [Episode]
+    var description: String? = nil
+    var author: String? = nil
+    var hosts: [String]? = nil
 
     var addresses: Set<URL> {
         (alternateAddresses ?? []).union([address, redirectAddress].compactMap { $0 })
@@ -248,6 +253,9 @@ nonisolated struct FeedClient: Sendable {
         var podcast = matching.first ??
             Podcast(id: UUID(), address: address, title: feed.title, episodes: [])
         podcast.title = feed.title
+        podcast.description = feed.description
+        podcast.author = feed.author
+        podcast.hosts = feed.hosts
         if let redirectAddress { podcast.redirectAddress = redirectAddress }
         podcast.alternateAddresses = matching.reduce(addresses) { $0.union($1.addresses) }
             .subtracting([podcast.address])

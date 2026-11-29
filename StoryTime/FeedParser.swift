@@ -5,6 +5,9 @@ import Foundation
 nonisolated struct ParsedFeed: Sendable {
     var title: String
     var episodes: [Episode]
+    var description: String? = nil
+    var author: String? = nil
+    var hosts: [String]? = nil
 }
 
 nonisolated enum FeedParser {
@@ -22,7 +25,9 @@ nonisolated enum FeedParser {
         guard !reader.episodes.isEmpty else {
             throw FeedImportError.noEpisodes
         }
-        return ParsedFeed(title: reader.title ?? "Untitled Podcast", episodes: reader.episodes)
+        return ParsedFeed(title: reader.title ?? "Untitled Podcast", episodes: reader.episodes,
+                          description: reader.feedDescription, author: reader.feedAuthor,
+                          hosts: reader.feedHosts.isEmpty ? nil : reader.feedHosts)
     }
 }
 
@@ -36,7 +41,7 @@ private nonisolated final class XMLFeedReader: NSObject, XMLParserDelegate {
     ]
 
     private enum ElementKind {
-        case rss, channel, item, atom, entry, other
+        case rss, channel, item, atom, feedAuthor, entry, entryAuthor, other
     }
 
     private struct Element {
@@ -45,7 +50,8 @@ private nonisolated final class XMLFeedReader: NSObject, XMLParserDelegate {
     }
 
     private enum TextField {
-        case feedTitle, title, identifier, summary, iTunesSummary, content, published, updated
+        case feedTitle, feedDescription, feedSummary, feedAuthor, feedHost
+        case title, identifier, summary, iTunesSummary, content, published, updated, author, host, otherPerson
     }
 
     private struct TextCapture {
@@ -58,14 +64,19 @@ private nonisolated final class XMLFeedReader: NSObject, XMLParserDelegate {
         var text: [TextField: String] = [:]
         var audioURL: URL?
         var transcriptURLs: [URL] = []
+        var hosts: [String]?
     }
 
     private(set) var title: String?
+    var feedDescription: String? { feedText[.feedDescription] ?? feedText[.feedSummary] }
+    var feedAuthor: String? { feedText[.feedAuthor] }
+    private(set) var feedHosts: [String] = []
     private(set) var episodes: [Episode] = []
     private(set) var isFeedDocument = false
     private let baseURL: URL
     private var elements: [Element] = []
     private var capture: TextCapture?
+    private var feedText: [TextField: String] = [:]
     private var episode = EpisodeDraft()
     private var episodeIDs: Set<String> = []
     private lazy var rssDateFormatter: DateFormatter = {
@@ -110,6 +121,20 @@ private nonisolated final class XMLFeedReader: NSObject, XMLParserDelegate {
             episode = EpisodeDraft()
         case (.channel, "", "title"), (.atom, Self.atomNamespace, "title"):
             captureText(.feedTitle)
+        case (.channel, "", "description"), (.atom, Self.atomNamespace, "subtitle"):
+            captureText(.feedDescription)
+        case (.channel, Self.iTunesNamespace, "summary"):
+            captureText(.feedSummary)
+        case (.channel, Self.iTunesNamespace, "author"), (.feedAuthor, Self.atomNamespace, "name"):
+            captureText(.feedAuthor)
+        case (.atom, Self.atomNamespace, "author"):
+            element.kind = .feedAuthor
+        case (.entry, Self.atomNamespace, "author"):
+            element.kind = .entryAuthor
+        case (.entryAuthor, Self.atomNamespace, "name"):
+            captureText(.author)
+        case (.channel, Self.podcastNamespace, "person"), (.atom, Self.podcastNamespace, "person"):
+            if Self.isHost(attributes) { captureText(.feedHost) }
         case (.item, _, _):
             readEpisodeField(.item, name: name, namespace: namespace, attributes: attributes, base: elementBase)
         case (.entry, _, _):
@@ -133,10 +158,18 @@ private nonisolated final class XMLFeedReader: NSObject, XMLParserDelegate {
         if let capture, capture.depth == elements.count {
             let text = capture.text.trimmingCharacters(in: .whitespacesAndNewlines)
             if !text.isEmpty {
-                if capture.field == .feedTitle {
-                    title = text
-                } else {
-                    episode.text[capture.field] = text
+                switch capture.field {
+                case .feedTitle: title = text
+                case .feedDescription, .feedSummary, .feedAuthor: feedText[capture.field] = text
+                case .feedHost:
+                    if !feedHosts.contains(text) { feedHosts.append(text) }
+                case .host:
+                    var hosts = episode.hosts ?? []
+                    if !hosts.contains(text) { hosts.append(text) }
+                    episode.hosts = hosts
+                case .otherPerson:
+                    if episode.hosts == nil { episode.hosts = [] }
+                default: episode.text[capture.field] = text
                 }
             }
             self.capture = nil
@@ -174,6 +207,8 @@ private nonisolated final class XMLFeedReader: NSObject, XMLParserDelegate {
             captureText(.summary)
         case (.item, Self.iTunesNamespace, "summary"):
             captureText(.iTunesSummary)
+        case (.item, Self.iTunesNamespace, "author"):
+            captureText(.author)
         case (.item, Self.contentNamespace, "encoded"):
             captureText(.content)
         case (.entry, Self.atomNamespace, "content") where attributes["src"] == nil:
@@ -189,6 +224,8 @@ private nonisolated final class XMLFeedReader: NSObject, XMLParserDelegate {
             readAudio(attributes["url"], type: attributes["type"], base: base)
         case (.entry, Self.atomNamespace, "link") where attributes["rel"] == "enclosure":
             readAudio(attributes["href"], type: attributes["type"], base: base)
+        case (_, Self.podcastNamespace, "person"):
+            captureText(Self.isHost(attributes) ? .host : .otherPerson)
         case (_, Self.podcastNamespace, "transcript"):
             if let url = Self.webURL(attributes["url"], relativeTo: base), !episode.transcriptURLs.contains(url) {
                 episode.transcriptURLs.append(url)
@@ -196,6 +233,12 @@ private nonisolated final class XMLFeedReader: NSObject, XMLParserDelegate {
         default:
             break
         }
+    }
+
+    private static func isHost(_ attributes: [String: String]) -> Bool {
+        let group = (attributes["group"] ?? "cast").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let role = (attributes["role"] ?? "host").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return group == "cast" && ["host", "co-host", "cohost"].contains(role)
     }
 
     private func readAudio(_ value: String?, type: String?, base: URL) {
@@ -220,7 +263,9 @@ private nonisolated final class XMLFeedReader: NSObject, XMLParserDelegate {
             summary: episode.text[.summary] ?? episode.text[.iTunesSummary] ?? episode.text[.content] ?? "",
             published: published,
             audioURL: url,
-            transcriptURLs: episode.transcriptURLs
+            transcriptURLs: episode.transcriptURLs,
+            hosts: episode.hosts,
+            author: episode.text[.author]
         ))
     }
 
