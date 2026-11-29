@@ -1,0 +1,6 @@
+interface:
+  display_name: "Coding effizient delegieren"
+  short_description: "Sparsame Delegation mit gezieltem Kontext"
+  default_prompt: "Nutze $delegate-coding-efficiently, um diese Aufgabe in sinnvolle Pakete zu teilen und nur bei erkennbarem Nutzen zu delegieren."
+policy:
+  allow_implicit_invocation: true
