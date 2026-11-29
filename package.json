@@ -9,10 +9,16 @@
   },
   "scripts": {
     "start": "bun server.ts",
+    "check": "tsc --noEmit",
     "test": "bun test"
   },
   "dependencies": {
     "compromise": "14.21.0",
     "stopword": "3.1.5"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "@types/stopword": "2.0.3",
+    "typescript": "^7.0.2"
   }
 }

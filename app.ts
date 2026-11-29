@@ -111,7 +111,7 @@ export function createApp(deps: Dependencies) {
       progress[row.status]++;
       const { title, episodeUrl, audioUrl, publishedAt } = JSON.parse(row.payload) as FeedEpisode;
       const entries = JSON.parse(row.entries) as IndexEntry[];
-      const periods = entries.filter((entry) => entry.kind === "period" && entry.yearStart !== undefined);
+      const periods = entries.filter((entry) => entry.kind === "period");
       const people = [...new Set(entries.filter((entry) => entry.kind === "person").map((entry) => entry.label))];
       const topics = [...new Set(entries.filter((entry) => entry.kind === "topic").map((entry) => entry.label))];
       const hits: Segment[] = [];
