@@ -34,3 +34,5 @@ Add the four-part series *The Charge of the Light Brigade* from the public editi
 Keep **real feed URLs out of the repository**, especially private Supporting Cast and Memberful links, including their parameters and tokens. Use public podcast feeds exclusively for live tests and pass their URLs at runtime. Keep raw feeds, private media or transcript URLs, library files, and any other artifacts that grant access out of the repository, commits, and test reports.
 
 In the final report, name the Catalyst build and destination you launched, the workflows you verified, the tests that passed, and any remaining work. Briefly explain significant decisions and link to the relevant files and the pushed revision.
+
+See the [README](../README.md#test-on-mac-catalyst) for Catalyst test instructions.

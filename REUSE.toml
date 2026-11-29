@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+
+version = 1
+
+[[annotations]]
+path = [
+    "StoryTime.xcodeproj/project.xcproj",
+    "StoryTime/Assets.xcassets/Contents.json",
+    "StoryTime/Assets.xcassets/**/Contents.json",
+    "renovate.json",
+]
+SPDX-License-Identifier = "AGPL-3.0-only"
