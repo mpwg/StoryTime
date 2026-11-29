@@ -1,6 +1,7 @@
 # Arbeitsregeln für StoryTime
 
 - Lege zu Beginn jedes Umsetzungsauftrags ein Codex-Goal mit einem überprüfbaren Ziel an. Schließe das Goal erst ab, wenn du den Auftrag vollständig umgesetzt und das Ergebnis geprüft hast.
+- Nutze bei jedem Auftrag beide Skills, [delegate-work-efficiently](.agents/skills/delegate-work-efficiently/SKILL.md) und [delegate-coding-efficiently](.agents/skills/delegate-coding-efficiently/SKILL.md). Entscheide anhand ihrer Kriterien, welche Aufgaben du selbst bearbeitest und welche du delegierst.
 - Nutze bei Swift-Arbeiten die passenden Skills aus [.agents/skills](.agents/skills/). Ziehe für SwiftUI insbesondere `swiftui-specialist`, für Liquid Glass `swiftui-liquid-glass`, für neue oder geänderte SwiftUI-APIs in SDK 27 `swiftui-whats-new-27` und für die Modernisierung von Tests `modernize-tests` heran.
 - Arbeite nach `test-driven-development`. Schreibe bei Features und Fehlerkorrekturen zuerst einen Test und prüfe, dass er aus dem erwarteten Grund fehlschlägt. Implementiere anschließend das Verhalten, führe die Tests aus und halte sie beim Refactoring grün.
 - Nutze XcodeBuildMCP für die Arbeit mit dem Xcode-Projekt, insbesondere für Builds und Tests. Du darfst die jeweils aktuelle Version von Xcode, Swift und den Apple-Zielplattformen voraussetzen.
