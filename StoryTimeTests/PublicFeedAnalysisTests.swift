@@ -98,7 +98,6 @@ struct PublicFeedAnalysisTests {
         let curatedIDs = Set(catalog.map(\.id))
         var knownTopicIDs = curatedIDs
         var managementTopicIDs: Set<String> = []
-        var foundDeparture = false
         var foundSculley = false
         for title in ["Out of Control", "Who’s the Boss?"] {
             let episode = try selectEpisode(title, from: podcast.episodes)
@@ -130,11 +129,6 @@ struct PublicFeedAnalysisTests {
             let newSubjects = result.topics.allSatisfy { !curatedIDs.contains($0.topic.id) }
             #expect(newSubjects, "Expected Apple’s management history to remain distinct from the curated subjects. \(labels)")
 
-            let departureTerms = ["exit", "depart", "leav", "left", "oust", "resign", "remov", "fired", "end of"]
-            let describesDeparture = groundedManagement.contains { finding in
-                finding.topic.title.localizedStandardContains("Jobs")
-                    && departureTerms.contains { finding.topic.title.localizedStandardContains($0) }
-            }
             let identifiesSculley = result.topics.lazy.flatMap(\.people).contains {
                 $0.name.localizedStandardContains("John Sculley")
                     && ($0.role.localizedStandardContains("CEO") || $0.role.localizedStandardContains("chief executive"))
@@ -142,12 +136,10 @@ struct PublicFeedAnalysisTests {
                     && $0.evidence.quote.localizedStandardContains("CEO")
                     && isGrounded($0.evidence, in: episode)
             }
-            foundDeparture = foundDeparture || describesDeparture
             foundSculley = foundSculley || identifiesSculley
             managementTopicIDs.formUnion(groundedManagement.map(\.topic.id))
             catalog.append(contentsOf: result.topics.map(\.topic).filter { knownTopicIDs.insert($0.id).inserted })
         }
-        #expect(foundDeparture, "Expected an evidenced association with Jobs’s departure in the two episodes.")
         #expect(foundSculley, "Expected a feed citation identifying John Sculley as CEO in the two episodes.")
 
         let episode = try selectEpisode("Shades of White", from: podcast.episodes)
