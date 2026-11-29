@@ -26,16 +26,18 @@ struct HistoricalTopicDetail: View {
                         Label(period.sourceName, systemImage: "doc.text")
                     }
                 }
-                Text(topic.tags.formatted(.list(type: .and)))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                if !topic.tags.isEmpty {
+                    Text(topic.tags.formatted(.list(type: .and)))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
 
-                ForEach(topic.contributions.filter { $0.episodeID == nil }) { contribution in
+                ForEach(topic.contributions.filter(\.isPrimary)) { contribution in
                     Divider()
                     TopicContributionView(contribution: contribution, library: library, player: player)
                 }
 
-                let related = topic.contributions.filter { $0.episodeID != nil }
+                let related = topic.contributions.filter { !$0.isPrimary }
                 if !related.isEmpty {
                     Text("Further Listening")
                         .font(.title2.bold())
@@ -60,7 +62,7 @@ private struct TopicContributionView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("\(contribution.podcastTitle) · \(contribution.evidence.label)")
+            Text(contribution.podcastTitle)
                 .font(.caption)
                 .foregroundStyle(.secondary)
             switch contribution.content {
@@ -74,7 +76,78 @@ private struct TopicContributionView: View {
                     player.play(EpisodeKey(podcastID: contribution.podcastID, episodeID: episode.id))
                 }
             }
+            Text("Feed Evidence")
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+                .padding(.top, 4)
+            ForEach(contribution.episodes) { entry in
+                VStack(alignment: .leading, spacing: 8) {
+                    if contribution.seriesID != nil {
+                        Text(entry.episode.title)
+                            .font(.subheadline.bold())
+                            .accessibilityIdentifier("historicalEvidenceEpisode")
+                    }
+                    FeedFindingEvidence(finding: entry.finding)
+                }
+            }
         }
+    }
+}
+
+private struct FeedFindingEvidence: View {
+    let finding: EpisodeAnalysis.Finding
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            FeedExcerpt(evidence: finding.evidence, identifier: "historicalTopicEvidence")
+            if let period = finding.period {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Period Described")
+                        .font(.subheadline.bold())
+                    Text(periodLabel(period))
+                        .monospacedDigit()
+                        .accessibilityIdentifier("historicalCoveragePeriod")
+                    FeedExcerpt(evidence: period.evidence, identifier: "historicalPeriodEvidence")
+                }
+            }
+            ForEach(finding.people, id: \.name) { person in
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("\(person.name) · \(person.role)")
+                        .font(.subheadline.bold())
+                        .accessibilityIdentifier("historicalPerson")
+                    FeedExcerpt(evidence: person.evidence, identifier: "historicalPersonEvidence")
+                }
+            }
+        }
+    }
+
+    private func periodLabel(_ period: EpisodeAnalysis.Period) -> String {
+        let first = yearLabel(period.startYear)
+        let last = yearLabel(period.endYear)
+        return period.startYear == period.endYear ? first : "\(first)–\(last)"
+    }
+
+    private func yearLabel(_ year: Int) -> String {
+        year < 0 ? String(localized: "\(String(year.magnitude)) BCE") : String(year)
+    }
+}
+
+private struct FeedExcerpt: View {
+    let evidence: EpisodeAnalysis.Evidence
+    let identifier: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            switch evidence.source {
+            case .title: Text("Episode Title")
+            case .description: Text("Episode Description")
+            }
+            Text("“\(evidence.quote)”")
+                .textSelection(.enabled)
+                .accessibilityIdentifier(identifier)
+        }
+        .font(.callout)
+        .foregroundStyle(.secondary)
     }
 }
 

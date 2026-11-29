@@ -1,10 +1,46 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import Foundation
 import XCTest
 
 final class StoryTimeUITests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
+    }
+
+    @MainActor
+    func testImportAutomaticallyShowsHistoricalFeedEvidence() throws {
+        let quote = "In 1854, Lord Raglan commanded Britain's forces in the Crimean War."
+        let evidence = ["quote": quote, "source": "description"]
+        let result: [String: Any] = ["topics": [[
+            "topic": ["id": "crimean-war", "title": "Crimean War", "context": ""],
+            "isPrimary": true,
+            "evidence": evidence,
+            "period": ["startYear": 1854, "endYear": 1854, "evidence": evidence],
+            "people": [["name": "Lord Raglan", "role": "British commander", "evidence": evidence]],
+        ]]]
+        let items = (1...2).map { number in
+            """
+            <item>
+              <guid isPermaLink="false">campaign-\(number)</guid>
+              <title>The Eastern Campaign (Part \(number))</title>
+              <description>\(quote)</description>
+              <enclosure url="https://example.invalid/episode-\(number).mp3" type="audio/mpeg"/>
+            </item>
+            """
+        }.joined()
+        let app = launchIsolatedApp(fixture: [
+            "STORYTIME_UI_TEST_ANALYSIS_FEED": "<rss><channel><title>Field Notes</title>\(items)</channel></rss>",
+            "STORYTIME_UI_TEST_ANALYSIS_RESULT": String(decoding: try JSONSerialization.data(withJSONObject: result), as: UTF8.self),
+        ])
+        importFeed("https://example.invalid/storytime-analysis-fixture", in: app)
+
+        activate(app.buttons.matching(identifier: "seriesRow").firstMatch)
+        verifyCrimeanWarTopic(in: app)
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "historicalTopicEvidence").firstMatch
+            .waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "historicalPerson").firstMatch
+            .waitForExistence(timeout: 10))
     }
 
     @MainActor
@@ -57,7 +93,6 @@ final class StoryTimeUITests: XCTestCase {
                 NSPredicate(format: "label CONTAINS[c] %@", "The Charge of the Light Brigade")
             ).firstMatch
             activate(crimeanSeries)
-            verifyCrimeanWarTopic(in: app)
         } else {
             activate(series.firstMatch)
         }
@@ -102,8 +137,9 @@ final class StoryTimeUITests: XCTestCase {
     }
 
     @MainActor
-    private func launchIsolatedApp(feedAddress: String? = nil) -> XCUIApplication {
+    private func launchIsolatedApp(feedAddress: String? = nil, fixture: [String: String] = [:]) -> XCUIApplication {
         let app = XCUIApplication()
+        app.launchEnvironment = fixture
         app.launchEnvironment["STORYTIME_UI_TEST_PROFILE"] = UUID().uuidString
         app.launchEnvironment["STORYTIME_PUBLIC_FEED"] = feedAddress
         app.launchArguments += ["-AppleLocale", "en_US"]
@@ -129,14 +165,6 @@ final class StoryTimeUITests: XCTestCase {
         XCTAssertTrue(source.firstMatch.waitForExistence(timeout: 10))
 
         let topicRows = app.descendants(matching: .any)
-        let sameYear = NSPredicate(format: "label CONTAINS %@", "1956")
-        for id in ["topic-suez-crisis", "topic-hungarian-uprising"] {
-            let topic = topicRows.matching(identifier: id).matching(sameYear).firstMatch
-            XCTAssertTrue(topic.waitForExistence(timeout: 10), "Expected a separate 1956 entry for \(id).")
-        }
-        XCTAssertTrue(app.staticTexts["Undated"].firstMatch.waitForExistence(timeout: 10))
-        XCTAssertTrue(topicRows.matching(identifier: "topic-arthurian-legend").firstMatch.waitForExistence(timeout: 10))
-
         let search = app.searchFields.firstMatch
         activate(search)
         let topic = topicRows.matching(identifier: "topic-crimean-war").firstMatch
@@ -147,7 +175,7 @@ final class StoryTimeUITests: XCTestCase {
             XCTAssertTrue(topic.waitForExistence(timeout: 10), "The topic should match \(alias).")
         }
 
-        for partNumber in 1...4 {
+        for partNumber in 1...2 {
             let part = app.buttons["seriesPart-\(partNumber)"].firstMatch
             if !part.exists || !part.isHittable {
                 let detail = app.scrollViews.containing(.staticText, identifier: "historicalPeriod").firstMatch

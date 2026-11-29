@@ -18,7 +18,12 @@ struct HistoricalTimeline {
             let terms = query.split(whereSeparator: \.isWhitespace)
             let fields = [title, parent ?? "", dateLabel] + aliases + tags
             return terms.allSatisfy { term in
-                fields.contains { $0.localizedStandardContains(String(term)) }
+                if fields.contains(where: { $0.localizedStandardContains(String(term)) }) { return true }
+                guard let year = Int(term) else { return false }
+                if period?.years.contains(year) == true { return true }
+                return contributions.lazy.flatMap(\.episodes).compactMap(\.finding.period).contains {
+                    $0.startYear <= year && year <= $0.endYear
+                }
             }
         }
     }
@@ -36,15 +41,9 @@ struct HistoricalTimeline {
     }
 
     struct Contribution: Identifiable {
-        enum Evidence: Equatable {
-            case title, description
-
-            var label: String {
-                switch self {
-                case .title: "Matched by title"
-                case .description: "Matched by description"
-                }
-            }
+        enum ID: Hashable {
+            case series(EpisodeKey)
+            case episode(EpisodeKey)
         }
 
         enum Content {
@@ -52,16 +51,30 @@ struct HistoricalTimeline {
             case episode(Episode)
         }
 
+        struct EpisodeFinding: Identifiable {
+            let episode: Episode
+            let finding: EpisodeAnalysis.Finding
+
+            var id: Episode.ID { episode.id }
+        }
+
         let podcastID: Podcast.ID
         let podcastTitle: String
         let content: Content
-        let evidence: Evidence
+        let episodes: [EpisodeFinding]
 
-        var id: EpisodeKey {
+        var isPrimary: Bool { episodes.contains { $0.finding.isPrimary } }
+
+        var id: ID {
             switch content {
-            case let .series(series): EpisodeKey(podcastID: podcastID, episodeID: series.id)
-            case let .episode(episode): EpisodeKey(podcastID: podcastID, episodeID: episode.id)
+            case let .series(series): .series(EpisodeKey(podcastID: podcastID, episodeID: series.id))
+            case let .episode(episode): .episode(EpisodeKey(podcastID: podcastID, episodeID: episode.id))
             }
+        }
+
+        var seriesID: EpisodeSeries.ID? {
+            if case let .series(series) = content { return series.id }
+            return nil
         }
 
         var episodeID: Episode.ID? {
@@ -70,35 +83,43 @@ struct HistoricalTimeline {
         }
     }
 
+    static var catalogTopics: [AnalysisTopic] {
+        catalog.map { topic in
+            let context = ([topic.parent, topic.period?.label].compactMap { $0 } + topic.aliases + topic.tags)
+                .joined(separator: ", ")
+            return AnalysisTopic(id: topic.id, title: topic.title, context: context)
+        }
+    }
+
     private let topics: [Topic]
 
-    init(podcasts: [Podcast], seriesByPodcast: [Podcast.ID: [EpisodeSeries]]? = nil) {
-        let grouped = seriesByPodcast ?? Dictionary(uniqueKeysWithValues: podcasts.map {
-            ($0.id, EpisodeSeries.detect(in: $0.episodes))
-        })
-        topics = Self.catalog.compactMap { entry in
-            var topic = entry
-            for podcast in podcasts {
-                let series = grouped[podcast.id] ?? []
-                let matching = series.filter { Self.seriesMatches($0, topic: topic.id, podcast: podcast.title) }
-                for match in matching {
-                    topic.contributions.append(Contribution(
-                        podcastID: podcast.id, podcastTitle: podcast.title, content: .series(match), evidence: .title
-                    ))
-                }
-                let groupedIDs = Set(matching.flatMap { $0.parts.map(\.id) })
-                for episode in podcast.episodes where !groupedIDs.contains(episode.id) {
-                    if let evidence = Self.episodeMatch(episode, topic: topic.id,
-                                                        podcast: podcast.title, hasSeries: !matching.isEmpty) {
-                        topic.contributions.append(Contribution(
-                            podcastID: podcast.id, podcastTitle: podcast.title, content: .episode(episode),
-                            evidence: evidence
-                        ))
-                    }
+    init(
+        podcasts: [Podcast],
+        seriesByPodcast: [Podcast.ID: [EpisodeSeries]]? = nil,
+        analyses: [EpisodeKey: EpisodeAnalysis] = [:]
+    ) {
+        let catalogByID = Dictionary(uniqueKeysWithValues: Self.catalog.map { ($0.id, $0) })
+        var topicsByID: [Topic.ID: Topic] = [:]
+        for podcast in podcasts {
+            let findings = podcast.episodes.flatMap { episode -> [Contribution.EpisodeFinding] in
+                let key = EpisodeKey(podcastID: podcast.id, episodeID: episode.id)
+                return (analyses[key]?.topics ?? []).map {
+                    Contribution.EpisodeFinding(episode: episode, finding: $0)
                 }
             }
-            return topic.contributions.isEmpty ? nil : topic
-        }.sorted {
+            guard !findings.isEmpty else { continue }
+            let series = seriesByPodcast.map { $0[podcast.id] ?? [] } ?? EpisodeSeries.detect(in: podcast.episodes)
+            for (id, episodes) in Dictionary(grouping: findings, by: \.finding.topic.id) {
+                guard let identity = episodes.first?.finding.topic else { continue }
+                let topic = catalogByID[id] ?? Topic(
+                    id: identity.id, title: identity.title, aliases: [], tags: [], parent: nil, period: nil
+                )
+                topicsByID[id, default: topic].contributions.append(
+                    contentsOf: Self.contributions(for: podcast, series: series, episodes: episodes)
+                )
+            }
+        }
+        topics = topicsByID.values.sorted {
             let first = $0.period?.years.lowerBound ?? Int.max
             let second = $1.period?.years.lowerBound ?? Int.max
             return first == second ? ($0.title, $0.id) < ($1.title, $1.id) : first < second
@@ -107,62 +128,29 @@ struct HistoricalTimeline {
 
     func search(_ query: String) -> [Topic] { topics.filter { $0.matches(query) } }
 
-    private static func seriesMatches(_ series: EpisodeSeries, topic: Topic.ID, podcast: String) -> Bool {
-        let title = series.title.lowercased()
-        switch topic {
-        case "crimean-war": return title == "the charge of the light brigade" || title == "charge of the light brigade"
-        case "terror":
-            return title == "the terror" && (podcast == "The Rest Is History" || series.parts.contains {
-                "\($0.episode.title) \($0.episode.summary)".localizedStandardContains("French Revolution")
-            })
-        case "suez-crisis": return title == "the suez crisis" || title == "suez crisis"
-        case "hungarian-uprising":
-            return title == "hungarian uprising" || (title == "revolution in the soviet empire" && series.parts.contains {
-                $0.episode.title.localizedStandardContains("Hungarian Uprising")
-            })
-        case "arthurian-legend": return title == "king arthur" || title == "arthurian legend"
-        case "cook-death": return title == "the death of captain cook" || title == "death of captain cook"
-        default: return false
+    private static func contributions(
+        for podcast: Podcast, series: [EpisodeSeries], episodes: [Contribution.EpisodeFinding]
+    ) -> [Contribution] {
+        let primaryEpisodes = Dictionary(
+            episodes.lazy.filter(\.finding.isPrimary).map { ($0.id, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        var groupedIDs: Set<Episode.ID> = []
+        var contributions: [Contribution] = []
+        for group in series {
+            let matching = group.parts.compactMap { primaryEpisodes[$0.id] }
+            guard matching.count >= 2 else { continue }
+            groupedIDs.formUnion(matching.map(\.id))
+            contributions.append(Contribution(
+                podcastID: podcast.id, podcastTitle: podcast.title, content: .series(group), episodes: matching
+            ))
         }
-    }
-
-    private static func episodeMatch(
-        _ episode: Episode, topic: Topic.ID, podcast: String, hasSeries: Bool
-    ) -> Contribution.Evidence? {
-        let title = episode.title.lowercased()
-        switch topic {
-        case "crimean-war":
-            if title.contains("charge of the light brigade") || title.contains("crimean war") {
-                return .title
-            }
-            let bonus = ["tennyson", "the squire", "fashion", "dress"].contains { title.contains($0) }
-            guard bonus else { return nil }
-            if episode.summary.localizedStandardContains("Crimean War") ||
-                episode.summary.localizedStandardContains("Light Brigade") { return .description }
-            if hasSeries, podcast == "The Rest Is History",
-               title.contains("tennyson") || title.contains("the squire") || title.contains("crimean") {
-                return .title
-            }
-            return nil
-        case "terror":
-            return title.contains("reign of terror") || title.contains("terrorherrschaft") ? .title : nil
-        case "suez-crisis":
-            return title.contains("suez crisis") ? .title : nil
-        case "hungarian-uprising":
-            if title.contains("hungarian uprising") || title.contains("hungarian revolution") { return .title }
-            if title.contains("the rise and fall of hungarian football"),
-               title.range(of: #"\bpart\s+2\b"#, options: .regularExpression) != nil { return .title }
-            return nil
-        case "arthurian-legend":
-            return title.contains("king arthur") || title.contains("arthurian legend") ? .title : nil
-        case "cook-death":
-            if title.contains("death of captain cook") { return .title }
-            if title.contains("captain cook"), title.range(of: #"\bpart\s+\d+\b"#, options: .regularExpression) == nil,
-               hasSeries { return .title }
-            return nil
-        default:
-            return nil
-        }
+        contributions.append(contentsOf: episodes.lazy.filter { !groupedIDs.contains($0.id) }.map {
+            Contribution(
+                podcastID: podcast.id, podcastTitle: podcast.title, content: .episode($0.episode), episodes: [$0]
+            )
+        })
+        return contributions
     }
 
     private static let catalog: [Topic] = [

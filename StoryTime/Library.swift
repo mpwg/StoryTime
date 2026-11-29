@@ -57,6 +57,9 @@ nonisolated struct FeedClient: Sendable {
     let fetch: @Sendable (URL) async throws -> (Data, URL)
 
     static let live = FeedClient { address in
+        #if DEBUG
+        if let fixture = HistoricalAnalysisUITestFixture.feed(at: address) { return (fixture, address) }
+        #endif
         let configuration = URLSessionConfiguration.ephemeral
         configuration.timeoutIntervalForRequest = 15
         configuration.timeoutIntervalForResource = 45
@@ -119,6 +122,7 @@ nonisolated struct FeedClient: Sendable {
     var playbackQueue: [EpisodeKey] { (listening.queue ?? []).map(canonicalEpisodeKey(for:)) }
     private var listening = Listening()
     private let directory: URL?
+    var analysisDirectory: URL? { directory }
     private var canWriteLibrary = true
     private var canWriteListening = true
     private var listeningNeedsSave = false

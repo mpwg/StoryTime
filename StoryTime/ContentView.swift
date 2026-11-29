@@ -13,6 +13,7 @@ private enum BrowserSelection: Hashable {
 struct ContentView: View {
     let library: Library
     let player: PodcastPlayer
+    let analysis: HistoricalAnalysisQueue
 
     @State private var destination: Destination?
     @State private var selection: BrowserSelection?
@@ -59,6 +60,9 @@ struct ContentView: View {
                     query: $query,
                     selection: $selection
                 )
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    HistoricalAnalysisStatus(analysis: analysis)
+                }
             } else if let podcast {
                 PodcastContents(podcast: podcast, series: grouping[podcast.id] ?? [], selection: $selection)
                     .toolbar {
@@ -121,7 +125,11 @@ struct ContentView: View {
             grouping = Dictionary(uniqueKeysWithValues: library.podcasts.map {
                 ($0.id, EpisodeSeries.detect(in: $0.episodes))
             })
-            history = HistoricalTimeline(podcasts: library.podcasts, seriesByPodcast: grouping)
+            analysis.update(podcasts: library.podcasts, seriesByPodcast: grouping)
+            rebuildHistory()
+        }
+        .onChange(of: analysis.analyses) {
+            rebuildHistory()
         }
         .onAppear {
             if destination == nil {
@@ -134,9 +142,15 @@ struct ContentView: View {
             default: selection = nil
             }
         }
-        .onChange(of: scenePhase) {
+        .onChange(of: scenePhase, initial: true) {
+            if scenePhase == .active { analysis.setActive(true) }
+            if scenePhase == .background { analysis.setActive(false) }
             if scenePhase != .active { player.save() }
         }
+    }
+
+    private func rebuildHistory() {
+        history = HistoricalTimeline(podcasts: library.podcasts, seriesByPodcast: grouping, analyses: analysis.analyses)
     }
 
     private func refresh(_ podcast: Podcast) async {
@@ -237,7 +251,7 @@ private struct HistoricalTopicList: View {
             if dated.isEmpty && undated.isEmpty {
                 if query.isEmpty {
                     ContentUnavailableView("No Historical Topics", systemImage: "clock",
-                                           description: Text("Topics appear when an imported episode matches a historical source."))
+                                           description: Text("Topics appear as StoryTime analyzes episode feeds."))
                 } else {
                     ContentUnavailableView.search(text: query)
                 }
@@ -246,6 +260,49 @@ private struct HistoricalTopicList: View {
         .navigationTitle("Historical Timeline")
         .searchable(text: $query, prompt: "Search Historical Topics")
         .navigationSplitViewColumnWidth(min: 270, ideal: 330)
+    }
+}
+
+private struct HistoricalAnalysisStatus: View {
+    let analysis: HistoricalAnalysisQueue
+
+    var body: some View {
+        if analysis.pendingCount > 0 || analysis.failedCount > 0 || analysis.storageMessage != nil {
+            VStack(alignment: .leading, spacing: 6) {
+                Divider()
+                if let message = analysis.storageMessage {
+                    Label(message, systemImage: "exclamationmark.triangle")
+                }
+                if let message = analysis.unavailableMessage {
+                    Label(message, systemImage: "info.circle")
+                } else if analysis.isPaused {
+                    Text("Historical analysis paused")
+                } else if analysis.isWorking {
+                    ProgressView(value: Double(analysis.completedCount), total: Double(analysis.totalCount)) {
+                        Text("Analyzing episode feeds")
+                    } currentValueLabel: {
+                        Text("\(analysis.completedCount) of \(analysis.totalCount) analyzed")
+                    }
+                }
+                if analysis.failedCount > 0 {
+                    Text("\(analysis.failedCount) episodes could not be analyzed.")
+                }
+                HStack {
+                    if analysis.isPaused {
+                        Button("Resume Analysis", action: analysis.resume)
+                    } else if analysis.isWorking {
+                        Button("Pause Analysis", action: analysis.pause)
+                    }
+                    if analysis.canRetrySave ||
+                        (!analysis.isPaused && (analysis.failedCount > 0 || analysis.unavailableMessage != nil)) {
+                        Button("Retry Analysis", action: analysis.retry)
+                    }
+                }
+            }
+            .font(.callout)
+            .padding([.horizontal, .bottom], 12)
+            .background(.regularMaterial)
+        }
     }
 }
 
@@ -283,8 +340,9 @@ private struct BrowserDetail: View {
             }
         case let .series(id):
             if let podcast, let group = series.first(where: { $0.id == id }) {
-                let key = EpisodeKey(podcastID: podcast.id, episodeID: group.id)
-                let connected = topics.filter { topic in topic.contributions.contains { $0.id == key } }
+                let connected = topics.filter { topic in
+                    topic.contributions.contains { $0.seriesID == group.id && $0.podcastID == podcast.id }
+                }
                 ScrollView {
                     VStack(alignment: .leading, spacing: 18) {
                         Text(group.title).font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
@@ -308,7 +366,11 @@ private struct BrowserDetail: View {
                 let parts = series.first { $0.parts.contains { $0.id == id } }?.parts.map {
                     EpisodeKey(podcastID: podcast.id, episodeID: $0.id)
                 }
-                let connected = topics.filter { topic in topic.contributions.contains { $0.id == key } }
+                let connected = topics.filter { topic in
+                    topic.contributions.contains {
+                        $0.podcastID == key.podcastID && $0.episodes.contains { $0.id == key.episodeID }
+                    }
+                }
                 EpisodeDetail(key: key, parts: parts, topics: connected, library: library, player: player,
                               openTopic: openTopic)
             }
@@ -345,6 +407,7 @@ private struct EpisodeDetail: View {
                     .accessibilityIdentifier("playEpisode")
                     ForEach(topics) { topic in
                         Button("\(topic.title) · \(topic.dateLabel)", systemImage: "clock") { openTopic(topic.id) }
+                            .accessibilityIdentifier("openTopic-\(topic.id)")
                     }
                     if !episode.summary.isEmpty {
                         Text(episode.summary)

@@ -15,7 +15,7 @@ The first version targets **Mac Catalyst** and is tested on the Mac. A shared Sw
 3. The series view contains **Play Series**, **Continue Listening**, and the individual parts. When one part ends, the next available part starts. The playback position survives switching to the timeline and reopening the app.
 4. When a feed refreshes, StoryTime merges episodes by identity. User changes and playback positions persist. The existing library remains usable if refreshing fails.
 
-## From series title to historical topic
+## From feed to historical topic
 
 A **series** answers “What order should I listen in?” A **historical topic** answers “What is it about, and when did it happen?” A series can cover several topics. A topic can bring together material from several series and podcasts.
 
@@ -24,9 +24,9 @@ A **series** answers “What order should I listen in?” A **historical topic**
 - A **link** connects a topic to a series or episode. It records whether the association comes from titles and descriptions, a transcript, or a manual correction. A related episode appears with the topic and can be played on its own.
 - A **reference** connects a person or search phrase to an episode, a text excerpt, and a playback timestamp when available. The app can distinguish central historical figures, people mentioned in passing, and identified guests or speakers.
 
-Automatic historical associations start with titles and descriptions. For the first examples, use a small set of topics maintained from verifiable historical sources. StoryTime may suggest explicitly stated years for other episodes. Articles, episode descriptions, and transcripts can cover different periods. The interface shows whether a date applies to the topic as a whole or to the part covered in an episode. Topics with uncertain dates remain discoverable under **Undated**.
+StoryTime analyzes the episode title and description together with podcast and publication context. Declared host roles, author credits, and the show's description help the on-device Apple Intelligence model distinguish presenters from historical participants. The model identifies substantial topics, important people, and historical years explicitly stated in the feed. These findings include a supporting excerpt. A small catalog of sourced topics provides canonical names, aliases, and external dates. The interface distinguishes the period covered by an episode from the externally sourced date of a topic. Topics without an external date remain discoverable under **Undated**.
 
-Apple Intelligence is a later, optional way to suggest topics, aliases, and tags. The app can show suggestions alongside supporting excerpts and requires a traceable source before assigning a historical period. Topics without a source stay undated. Series grouping, playback, and manual corrections work independently of model availability.
+Other parts of a multipart series supply context where available. Each displayed excerpt comes from the episode it accompanies. StoryTime attaches a catalog date only when the feed context supports a compatible historical year. Otherwise the finding keeps its feed evidence and stays undated. Analysis starts after importing or refreshing a feed and reuses saved findings for unchanged episodes. The listener can pause and resume the analysis from the timeline. Series grouping and playback work independently of model availability.
 
 ## Mac interface
 
@@ -48,7 +48,7 @@ The **topic details** show the date range with sources, the relevant entries and
 
 ## Transcripts and people
 
-StoryTime uses publisher-provided transcripts where available and offers on-demand local transcription as a later addition. Local transcription can run in the background, can be cancelled even for long episodes, and lets playback continue. People appear in the topic details with the relevant episode and a supporting text excerpt. For the Crimean War, Raglan, Lucan, and Cardigan are examples of people whose roles can be checked against their references. A result with a timestamp starts the episode at that point. A result from plain text shows the excerpt.
+People appear in the topic details with the relevant episode and a supporting excerpt from the feed. Raglan, Lucan, and Cardigan are examples from the Crimean War. A future increment can use publisher transcripts or local transcription to provide more detailed evidence and jump to a timestamp when one is available.
 
 ## Implementation milestones
 

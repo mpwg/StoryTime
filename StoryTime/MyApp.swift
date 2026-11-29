@@ -5,11 +5,18 @@ import SwiftUI
 @main struct StoryTimeApp: App {
     @State private var library: Library
     @State private var player: PodcastPlayer
+    @State private var analysis: HistoricalAnalysisQueue
 
     init() {
         let library = Self.makeLibrary()
         _library = State(initialValue: library)
         _player = State(initialValue: PodcastPlayer(library: library))
+        #if DEBUG
+        let client = HistoricalAnalysisUITestFixture.client ?? .live
+        #else
+        let client = EpisodeAnalysisClient.live
+        #endif
+        _analysis = State(initialValue: HistoricalAnalysisQueue(directory: library.analysisDirectory, client: client))
     }
 
     private static func makeLibrary() -> Library {
@@ -25,7 +32,7 @@ import SwiftUI
 
     var body: some Scene {
         WindowGroup("StoryTime") {
-            ContentView(library: library, player: player)
+            ContentView(library: library, player: player, analysis: analysis)
         }
         .defaultSize(width: 1080, height: 700)
     }
